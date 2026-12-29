@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 Travel Recap Studio — Geospatial Reels Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0b0e14',
+              panel: '#111622',
+              card: '#161c2c',
+              border: '#232c42',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle NLE scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #263149; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38496c; }
+
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e2638;
+      height: 5px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-studio-bg text-slate-200 selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- TOP STUDIO HEADER -->
+  <header class="sticky top-0 z-30 border-b border-studio-border bg-studio-panel/95 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white flex items-center gap-2">
+          2026 Travel Recap Studio
+          <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">9:16 • 30 FPS</span>
+        </h1>
+        <p class="text-[11px] text-slate-400">100% Client-Side Google Maps Timeline Motion Graphics Engine</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <button id="btnLoadDemo" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition cursor-pointer" title="Load synthetic sample journeys to test the studio">
+        Load Sample Demo
+      </button>
+      <button id="btnExportCSV" disabled class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-card hover:bg-slate-800 text-slate-300 border border-studio-border transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+        Export CSV
+      </button>
+      <button id="btnExportJSON" disabled class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-card hover:bg-slate-800 text-slate-300 border border-studio-border transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+        Export JSON
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN NLE WORKSPACE -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-[360px_1fr_320px] gap-0 min-h-0">
+
+    <!-- LEFT SIDEBAR: UPLOAD, FILTERS, AUDIT & EDITABLE JOURNEYS -->
+    <aside class="border-b lg:border-b-0 lg:border-r border-studio-border bg-studio-panel flex flex-col lg:h-[calc(100vh-57px)] overflow-y-auto p-4 space-y-4">
+
+      <!-- 1. File Upload Dropzone -->
+      <section>
+        <div id="dropZone" class="border-2 border-dashed border-studio-border hover:border-sky-500/60 rounded-xl p-4 text-center transition cursor-pointer bg-studio-card/50">
+          <input id="fileInput" type="file" accept=".json,application/json" class="hidden" />
+          <svg class="w-7 h-7 mx-auto mb-2 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+          </svg>
+          <p class="text-xs font-semibold text-white">Drop Google Maps Timeline JSON</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Supports <code class="text-sky-300">semanticSegments</code> &amp; legacy Takeout • Local only</p>
+          <p id="loadedFileName" class="text-[11px] font-mono text-emerald-400 mt-2 hidden truncate"></p>
+        </div>
+      </section>
+
+      <!-- Synthetic Demo Banner -->
+      <div id="demoBanner" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-[11px] text-amber-200 flex items-start gap-2">
+        <span class="font-bold uppercase tracking-wider text-amber-400">DEMO:</span>
+        <span>Showing synthetic sample 2026 journeys for testing. Upload your real <code class="text-amber-300">Timeline.json</code> for your authentic recap.</span>
+      </div>
+
+      <!-- Year Missing Alert Banner -->
+      <div id="yearAlertBanner" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 text-[11px] text-rose-200 space-y-1">
+        <div class="font-semibold text-rose-300 flex items-center gap-1.5">
+          <span>⚠</span> <span id="yearAlertTitle">No 2026 segments found</span>
+        </div>
+        <p id="yearAlertDesc" class="text-rose-200/80"></p>
+      </div>
+
+      <!-- 2. Year & Grouping Controls -->
+      <section class="rounded-xl bg-studio-card border border-studio-border p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Timeline Filter</h2>
+          <select id="yearSelect" class="bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1 text-xs font-mono text-white focus:outline-none focus:border-sky-500">
+            <option value="2026">2026</option>
+          </select>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-400">Min Journey Distance</span>
+            <span id="minDistVal" class="font-mono text-sky-400">5 km</span>
+          </div>
+          <input id="minDistSlider" type="range" min="0" max="100" step="1" value="5" class="w-full" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-400">Max Leg Merge Gap</span>
+            <span id="maxGapVal" class="font-mono text-sky-400">90 min</span>
+          </div>
+          <input id="maxGapSlider" type="range" min="15" max="240" step="15" value="90" class="w-full" />
+        </div>
+
+        <div class="flex items-center justify-between pt-1 border-t border-studio-border/60">
+          <span class="text-[11px] text-slate-400">Distance Source</span>
+          <select id="distSourceSelect" class="bg-studio-bg border border-studio-border rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-sky-500">
+            <option value="google">Google distanceMeters</option>
+            <option value="haversine">Deduplicated Haversine</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 3. Transparent Data Quality Audit -->
+      <section class="rounded-xl bg-studio-card border border-studio-border p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Data Quality Audit</h2>
+          <span id="auditDateRange" class="text-[10px] font-mono text-slate-400">—</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-lg bg-studio-bg p-2 border border-studio-border/60">
+            <div id="auditJourneys" class="text-base font-bold font-mono text-white tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400">Journeys</div>
+          </div>
+          <div class="rounded-lg bg-studio-bg p-2 border border-studio-border/60">
+            <div id="auditDistance" class="text-base font-bold font-mono text-sky-400 tabular-nums">0.0</div>
+            <div class="text-[10px] text-slate-400">Verified km</div>
+          </div>
+          <div class="rounded-lg bg-studio-bg p-2 border border-studio-border/60">
+            <div id="auditDestinations" class="text-base font-bold font-mono text-emerald-400 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400">Destinations</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] pt-1 text-slate-400">
+          <div class="flex justify-between"><span>GPS Noise Removed:</span><span id="auditNoise" class="font-mono text-slate-200">0</span></div>
+          <div class="flex justify-between"><span>Duplicates Skipped:</span><span id="auditDupes" class="font-mono text-slate-200">0</span></div>
+          <div class="flex justify-between"><span>Low-Conf (&lt;0.6):</span><span id="auditLowConf" class="font-mono text-amber-300">0</span></div>
+          <div class="flex justify-between"><span>Missing Geometry:</span><span id="auditMissingGeo" class="font-mono text-slate-200">0</span></div>
+        </div>
+      </section>
+
+      <!-- 4. Place Name Lookup (Free OSM Nominatim) -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Editable Journeys (<span id="journeyCountBadge">0</span>)</h2>
+          <button id="btnLookupPlaces" disabled class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+            Lookup Place Names (OSM)
+          </button>
+        </div>
+
+        <!-- Geocode Progress -->
+        <div id="geocodeProgressBox" class="hidden rounded-lg bg-studio-card border border-studio-border p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="geocodeStatusText" class="text-sky-300">Looking up place names (1.1s rate limit)...</span>
+            <button id="btnAbortGeocode" class="text-rose-400 hover:text-rose-300 font-medium cursor-pointer">Stop</button>
+          </div>
+          <div class="w-full h-1.5 bg-studio-bg rounded-full overflow-hidden">
+            <div id="geocodeProgressBar" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Journey List -->
+        <div id="journeyList" class="space-y-2 pb-4">
+          <div class="text-center py-8 text-xs text-slate-500 border border-dashed border-studio-border rounded-xl">
+            Upload a Timeline JSON or click <strong class="text-slate-300">Load Sample Demo</strong> to begin.
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER STAGE: 9:16 VERTICAL CANVAS & TIMELINE SCRUBBER -->
+    <section class="flex flex-col items-center justify-between bg-[#07090e] p-4 lg:h-[calc(100vh-57px)] overflow-y-auto">
+
+      <!-- Monitor Top Controls -->
+      <div class="w-full max-w-md flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+          <span>1080 × 1920</span>
+          <span class="text-slate-600">|</span>
+          <span>30 FPS</span>
+        </div>
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer select-none">
+          <input id="toggleSafeZones" type="checkbox" class="accent-sky-500 rounded" />
+          <span>Reels Safe Zones</span>
+        </label>
+      </div>
+
+      <!-- 9:16 Vertical Canvas Bezel -->
+      <div class="relative flex-1 flex items-center justify-center w-full min-h-[380px]">
+        <div class="relative aspect-[9/16] h-full max-h-[70vh] rounded-2xl overflow-hidden shadow-2xl shadow-black/80 ring-1 ring-white/10 bg-black">
+          <canvas id="recapCanvas" width="1080" height="1920" class="w-full h-full block"></canvas>
+
+          <!-- Optional Reels Safe Zone Guide Overlay (UI-only, never burned into export) -->
+          <div id="safeZoneOverlay" class="hidden pointer-events-none absolute inset-0 flex flex-col justify-between">
+            <div class="h-[14%] border-b border-dashed border-rose-400/60 bg-rose-500/10 flex items-end justify-center pb-1">
+              <span class="text-[9px] font-mono uppercase text-rose-300 tracking-wider">Top 14% Reels UI Safe Zone</span>
+            </div>
+            <div class="h-[18%] border-t border-dashed border-rose-400/60 bg-rose-500/10 flex items-start justify-center pt-1">
+              <span class="text-[9px] font-mono uppercase text-rose-300 tracking-wider">Bottom 18% Reels Caption/Buttons Zone</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback & Scrubber Bar -->
+      <div class="w-full max-w-lg mt-4 rounded-xl bg-studio-panel border border-studio-border p-3 space-y-2.5">
+        <!-- Act Markers + Scrubber -->
+        <div class="relative pt-1">
+          <div class="flex justify-between text-[9px] font-mono uppercase tracking-wider text-slate-500 mb-1">
+            <span>Act 1: Overview</span>
+            <span>Act 2: Journeys</span>
+            <span>Act 3: Finale</span>
+          </div>
+          <input id="timelineScrubber" type="range" min="0" max="1000" value="0" class="w-full cursor-pointer" />
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button id="btnPlayPause" class="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-sky-500/20">
+              <svg id="iconPlay" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="iconPause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span id="playPauseLabel">Play</span>
+            </button>
+            <button id="btnRestart" class="p-1.5 rounded-lg bg-studio-card hover:bg-slate-800 text-slate-300 border border-studio-border transition cursor-pointer" title="Restart">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+            </button>
+          </div>
+          <div class="font-mono text-xs text-slate-300 tabular-nums">
+            <span id="timeCurrent">00:00.0</span> <span class="text-slate-600">/</span> <span id="timeTotal">00:32.0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: VISUAL STYLE, PACING, AUDIO & 1080x1920 EXPORT -->
+    <aside class="border-t lg:border-t-0 lg:border-l border-studio-border bg-studio-panel flex flex-col lg:h-[calc(100vh-57px)] overflow-y-auto p-4 space-y-4">
+
+      <!-- 1. Map Visual Style -->
+      <section class="rounded-xl bg-studio-card border border-studio-border p-3.5 space-y-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Map Aesthetic</h2>
+        <div class="grid grid-cols-1 gap-2">
+          <button data-style="dark" class="map-style-btn text-left px-3 py-2 rounded-lg border border-sky-500 bg-sky-500/10 transition cursor-pointer">
+            <div class="text-xs font-semibold text-white">Dark Documentary</div>
+            <div class="text-[10px] text-slate-400">CartoDB Dark Matter • Minimalist Cinema</div>
+          </button>
+          <button data-style="voyager" class="map-style-btn text-left px-3 py-2 rounded-lg border border-studio-border bg-studio-bg hover:border-slate-600 transition cursor-pointer">
+            <div class="text-xs font-semibold text-white">Warm Travel Atlas</div>
+            <div class="text-[10px] text-slate-400">CartoDB Voyager • Rich Editorial Relief</div>
+          </button>
+          <button data-style="positron" class="map-style-btn text-left px-3 py-2 rounded-lg border border-studio-border bg-studio-bg hover:border-slate-600 transition cursor-pointer">
+            <div class="text-xs font-semibold text-white">Clean Editorial Light</div>
+            <div class="text-[10px] text-slate-400">CartoDB Positron • High-Contrast Print</div>
+          </button>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-studio-border/60">
+          <label class="text-[11px] text-slate-400 block">Opening Title</label>
+          <input id="titleInput" type="text" value="2026 TRAVEL RECAP" class="w-full bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+        </div>
+      </section>
+
+      <!-- 2. Pacing & Glow -->
+      <section class="rounded-xl bg-studio-card border border-studio-border p-3.5 space-y-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pacing &amp; Motion</h2>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-400">Target Duration</span>
+            <span id="durationVal" class="font-mono text-sky-400">32s</span>
+          </div>
+          <input id="durationSlider" type="range" min="28" max="35" step="1" value="32" class="w-full" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-400">Route Glow Intensity</span>
+            <span id="glowVal" class="font-mono text-sky-400">100%</span>
+          </div>
+          <input id="glowSlider" type="range" min="30" max="160" step="10" value="100" class="w-full" />
+        </div>
+      </section>
+
+      <!-- 3. Music & Sound Design -->
+      <section class="rounded-xl bg-studio-card border border-studio-border p-3.5 space-y-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sound Design</h2>
+
+        <div class="space-y-1.5">
+          <label class="block text-[11px] text-slate-400">Background Music (Local MP3/WAV/M4A)</label>
+          <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-dashed border-studio-border hover:border-sky-500/50 bg-studio-bg text-xs text-slate-300 cursor-pointer transition">
+            <input id="audioInput" type="file" accept="audio/*" class="hidden" />
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+            </svg>
+            <span id="audioFileName" class="truncate">Choose Audio Track...</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="toggleSfx" type="checkbox" checked class="accent-sky-500 rounded" />
+            <span>Procedural Cinematic SFX</span>
+          </label>
+        </div>
+        <p class="text-[10px] text-slate-500 leading-relaxed">Subtle Web Audio API whooshes on camera transitions &amp; warm chimes on destination arrival — mixed directly into video export.</p>
+      </section>
+
+      <!-- 4. Export 1080x1920 Video -->
+      <section class="rounded-xl bg-gradient-to-b from-sky-500/15 to-indigo-500/10 border border-sky-500/30 p-4 space-y-3">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300">Instagram Reels Export</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">Pre-caches all map tiles, then renders 1080×1920 @ 30 FPS (10 Mbps).</p>
+        </div>
+        <button id="btnExportVideo" disabled class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-semibold text-xs shadow-lg shadow-sky-500/25 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          <span>Render &amp; Export Video</span>
+        </button>
+      </section>
+    </aside>
+  </main>
+
+  <!-- EXPORT PROGRESS MODAL -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-studio-panel border border-studio-border p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="exportModalTitle" class="text-sm font-bold text-white">Preparing Export...</h3>
+        <span id="exportPercent" class="text-xs font-mono text-sky-400">0%</span>
+      </div>
+      <p id="exportModalDesc" class="text-xs text-slate-400">Pre-caching map tiles along your travel routes so there are zero blank tiles.</p>
+      <div class="w-full h-2 bg-studio-bg rounded-full overflow-hidden">
+        <div id="exportProgressBar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-150" style="width: 0%"></div>
+      </div>
+      <div class="flex justify-end">
+        <button id="btnCancelExport" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-card hover:bg-slate-800 text-slate-300 border border-studio-border cursor-pointer">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-studio-card border border-studio-border px-4 py-3 text-xs text-slate-100 shadow-2xl transition-all"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & STATE
+      // =========================================================================
+      const CANVAS_W = 1080;
+      const CANVAS_H = 1920;
+      const FPS = 30;
+
+      // Distinct documentary colour palette for individual journeys
+      const TRIP_PALETTE = [
+        '#38bdf8', '#f59e0b', '#10b981', '#f43f5e', '#a855f7',
+        '#06b6d4', '#fb923c', '#34d399', '#ec4899', '#818cf8',
+        '#22d3ee', '#eab308', '#2dd4bf', '#fb7185', '#c084fc'
+      ];
+
+      const TILE_STYLES = {
+        dark: {
+          name: 'Dark Documentary',
+          url: (s, z, x, y) => `https://${s}.basemaps.cartocdn.com/dark_nolabels/${z}/${x}/${y}@2x.png`,
+          bg: '#0b0e14',
+          textPrimary: '#ffffff',
+          textSecondary: '#cbd5e1',
+          cardBg: 'rgba(13, 18, 30, 0.78)',
+          cardBorder: 'rgba(255, 255, 255, 0.14)',
+          vignette: 'rgba(5, 8, 15, 0.65)'
+        },
+        voyager: {
+          name: 'Warm Travel Atlas',
+          url: (s, z, x, y) => `https://${s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/${z}/${x}/${y}@2x.png`,
+          bg: '#e8e4d8',
+          textPrimary: '#ffffff',
+          textSecondary: '#e2e8f0',
+          cardBg: 'rgba(15, 23, 42, 0.82)',
+          cardBorder: 'rgba(255, 255, 255, 0.18)',
+          vignette: 'rgba(10, 15, 25, 0.45)'
+        },
+        positron: {
+          name: 'Clean Editorial Light',
+          url: (s, z, x, y) => `https://${s}.basemaps.cartocdn.com/light_nolabels/${z}/${x}/${y}@2x.png`,
+          bg: '#f1f5f9',
+          textPrimary: '#ffffff',
+          textSecondary: '#e2e8f0',
+          cardBg: 'rgba(15, 23, 42, 0.84)',
+          cardBorder: 'rgba(255, 255, 255, 0.18)',
+          vignette: 'rgba(15, 23, 42, 0.38)'
+        }
+      };
+
+      const state = {
+        rawJson: null,
+        isDemo: false,
+        availableYears: [2026],
+        selectedYear: 2026,
+        minDistKm: 5,
+        maxGapMins: 90,
+        distSource: 'google', // 'google' | 'haversine'
+        mapStyle: 'dark',
+        titleText: '2026 TRAVEL RECAP',
+        durationSec: 32,
+        glowIntensity: 1.0,
+        sfxEnabled: true,
+
+        // Parsed & filtered journeys
+        journeys: [],
+        audit: {
+          dateRange: '—',
+          noiseRemoved: 0,
+          dupesSkipped: 0,
+          lowConfCount: 0,
+          missingGeoCount: 0
+        },
+
+        // Playback state
+        isPlaying: false,
+        currentTime: 0,
+        lastFrameTs: 0,
+        lastActPhaseKey: '',
+
+        // Geocoding cache & abort
+        geocodeCache: new Map(),
+        geocodingAbort: false,
+
+        // Audio
+        audioFileUrl: null,
+        audioBuffer: null,
+        audioCtx: null,
+        musicSource: null,
+        sfxDest: null,
+
+        // Export
+        isExporting: false,
+        exportAbort: false
+      };
+
+      // Tile cache: key "style/z/x/y" -> { status: 'loading'|'loaded'|'error', img }
+      const tileCache = new Map();
+
+      // DOM elements
+      const canvas = document.getElementById('recapCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // =========================================================================
+      // 2. UTILITIES (TOAST, GEO MATH, FORMATTING)
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg, type = 'info') {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'fixed bottom-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-xs shadow-2xl border transition-all ' + (
+          type === 'error' ? 'bg-rose-950/95 border-rose-500/40 text-rose-100' :
+          type === 'warn' ? 'bg-amber-950/95 border-amber-500/40 text-amber-100' :
+          'bg-studio-card/95 border-sky-500/40 text-slate-100'
+        );
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+      }
+
+      function haversineKm(lat1, lng1, lat2, lng2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function parseLatLngStr(str) {
+        if (!str || typeof str !== 'string') return null;
+        const parts = str.replace(/°/g, '').split(',').map(s => parseFloat(s.trim()));
+        if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
+        if (Math.abs(parts[0]) > 90 || Math.abs(parts[1]) > 180) return null;
+        return { lat: parts[0], lng: parts[1] };
+      }
+
+      function formatCoords(pt) {
+        if (!pt) return 'Unknown';
+        return `${pt.lat.toFixed(4)}°, ${pt.lng.toFixed(4)}°`;
+      }
+
+      function formatDateShort(ts) {
+        const d = new Date(ts);
+        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+
+      function formatTimeMMSS(sec) {
+        const m = Math.floor(sec / 60);
+        const s = (sec % 60).toFixed(1).padStart(4, '0');
+        return `${String(m).padStart(2, '0')}:${s}`;
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function modeEmoji(mode) {
+        const m = (mode || '').toUpperCase();
+        if (m.includes('MOTORCYCLING')) return '🏍️';
+        if (m.includes('PASSENGER') || m.includes('DRIVING') || m.includes('CAR')) return '🚗';
+        if (m.includes('FLYING') || m.includes('FLIGHT')) return '✈️';
+        if (m.includes('TRAIN') || m.includes('RAIL') || m.includes('SUBWAY')) return '🚆';
+        if (m.includes('BUS')) return '🚌';
+        if (m.includes('CYCLING')) return '🚲';
+        if (m.includes('WALKING') || m.includes('RUNNING')) return '🚶';
+        return '📍';
+      }
+
+      // =========================================================================
+      // 3. CLIENT-SIDE GOOGLE MAPS TIMELINE JSON PARSER
+      // =========================================================================
+      function detectYearsInJson(json) {
+        const years = new Set();
+        if (Array.isArray(json.semanticSegments)) {
+          for (const seg of json.semanticSegments) {
+            if (seg.startTime) {
+              const y = new Date(seg.startTime).getFullYear();
+              if (!Number.isNaN(y)) years.add(y);
+            }
+          }
+        } else if (Array.isArray(json.timelineObjects)) {
+          for (const obj of json.timelineObjects) {
+            const st = obj.activitySegment?.duration?.startTimestamp || obj.placeVisit?.duration?.startTimestamp;
+            if (st) {
+              const y = new Date(st).getFullYear();
+              if (!Number.isNaN(y)) years.add(y);
+            }
+          }
+        }
+        return Array.from(years).sort((a, b) => b - a);
+      }
+
+      function parseTimelineData(json, targetYear) {
+        let noiseRemoved = 0;
+        let dupesSkipped = 0;
+        let lowConfCount = 0;
+        let missingGeoCount = 0;
+
+        const rawActivities = [];
+        const allPathPoints = [];
+
+        // --- FORMAT A: New On-Device Export (`semanticSegments`) ---
+        if (Array.isArray(json.semanticSegments)) {
+          for (const seg of json.semanticSegments) {
+            if (!seg.startTime) continue;
+            const st = Date.parse(seg.startTime);
+            const et = seg.endTime ? Date.parse(seg.endTime) : st;
+            if (Number.isNaN(st)) continue;
+
+            const segYear = new Date(st).getFullYear();
+            if (segYear !== targetYear) continue;
+
+            if (Array.isArray(seg.timelinePath)) {
+              for (const tp of seg.timelinePath) {
+                const pt = parseLatLngStr(tp.point);
+                const t = tp.time ? Date.parse(tp.time) : st;
+                if (pt && !Number.isNaN(t)) {
+                  allPathPoints.push({ lat: pt.lat, lng: pt.lng, t });
+                }
+              }
+            }
+
+            if (seg.activity) {
+              const act = seg.activity;
+              const startPt = parseLatLngStr(act.start?.latLng);
+              const endPt = parseLatLngStr(act.end?.latLng);
+              if (!startPt || !endPt) {
+                missingGeoCount++;
+                continue;
+              }
+              const prob = typeof act.probability === 'number' ? act.probability : 1;
+              if (prob < 0.6) lowConfCount++;
+
+              rawActivities.push({
+                startTime: st,
+                endTime: et,
+                startPt,
+                endPt,
+                googleDistKm: typeof act.distanceMeters === 'number' ? act.distanceMeters / 1000 : null,
+                probability: prob,
+                mode: act.topCandidate?.type || 'UNKNOWN',
+                embeddedPath: null
+              });
+            }
+          }
+        }
+        // --- FORMAT B: Legacy Google Takeout (`timelineObjects`) ---
+        else if (Array.isArray(json.timelineObjects)) {
+          for (const obj of json.timelineObjects) {
+            const act = obj.activitySegment;
+            if (!act || !act.duration?.startTimestamp) continue;
+            const st = Date.parse(act.duration.startTimestamp);
+            const et = act.duration.endTimestamp ? Date.parse(act.duration.endTimestamp) : st;
+            if (Number.isNaN(st) || new Date(st).getFullYear() !== targetYear) continue;
+
+            const sLat = act.startLocation?.latitudeE7 ? act.startLocation.latitudeE7 / 1e7 : null;
+            const sLng = act.startLocation?.longitudeE7 ? act.startLocation.longitudeE7 / 1e7 : null;
+            const eLat = act.endLocation?.latitudeE7 ? act.endLocation.latitudeE7 / 1e7 : null;
+            const eLng = act.endLocation?.longitudeE7 ? act.endLocation.longitudeE7 / 1e7 : null;
+            if (sLat === null || eLat === null) {
+              missingGeoCount++;
+              continue;
+            }
+            const embeddedPath = [];
+            const wps = act.waypointPath?.waypoints || [];
+            for (const wp of wps) {
+              if (wp.latE7 && wp.lngE7) {
+                embeddedPath.push({ lat: wp.latE7 / 1e7, lng: wp.lngE7 / 1e7, t: st });
+              }
+            }
+            rawActivities.push({
+              startTime: st,
+              endTime: et,
+              startPt: { lat: sLat, lng: sLng },
+              endPt: { lat: eLat, lng: eLng },
+              googleDistKm: typeof act.distance === 'number' ? act.distance / 1000 : null,
+              probability: 0.9,
+              mode: act.activityType || 'UNKNOWN',
+              embeddedPath
+            });
+          }
+        }
+
+        // Sort path points & activities chronologically
+        allPathPoints.sort((a, b) => a.t - b.t);
+        rawActivities.sort((a, b) => a.startTime - b.startTime);
+
+        // Deduplicate overlapping activities
+        const dedupedActs = [];
+        for (const act of rawActivities) {
+          const prev = dedupedActs[dedupedActs.length - 1];
+          if (prev) {
+            const overlap = Math.min(prev.endTime, act.endTime) - Math.max(prev.startTime, act.startTime);
+            const dur = Math.max(1, act.endTime - act.startTime);
+            if (Math.abs(prev.startTime - act.startTime) < 5000 && Math.abs(prev.endTime - act.endTime) < 5000) {
+              dupesSkipped++;
+              continue;
+            }
+            if (overlap / dur > 0.85) {
+              dupesSkipped++;
+              continue;
+            }
+          }
+          dedupedActs.push(act);
+        }
+
+        // Binary search helper for timelinePath points within [tMin, tMax]
+        function slicePathPoints(tMin, tMax) {
+          let lo = 0, hi = allPathPoints.length;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (allPathPoints[mid].t < tMin) lo = mid + 1;
+            else hi = mid;
+          }
+          const res = [];
+          for (let i = lo; i < allPathPoints.length && allPathPoints[i].t <= tMax; i++) {
+            res.push(allPathPoints[i]);
+          }
+          return res;
+        }
+
+        // Reconstruct & clean geometry for each activity
+        const BUFFER_MS = 90 * 1000;
+        for (const act of dedupedActs) {
+          let pts = [];
+          if (act.embeddedPath && act.embeddedPath.length > 0) {
+            pts = [
+              { ...act.startPt, t: act.startTime },
+              ...act.embeddedPath,
+              { ...act.endPt, t: act.endTime }
+            ];
+          } else {
+            const matched = slicePathPoints(act.startTime - BUFFER_MS, act.endTime + BUFFER_MS);
+            pts = [
+              { ...act.startPt, t: act.startTime },
+              ...matched,
+              { ...act.endPt, t: act.endTime }
+            ];
+          }
+
+          // 1) Deduplicate consecutive points < 15m apart
+          const dedupedPts = [pts[0]];
+          for (let i = 1; i < pts.length; i++) {
+            const prev = dedupedPts[dedupedPts.length - 1];
+            const distM = haversineKm(prev.lat, prev.lng, pts[i].lat, pts[i].lng) * 1000;
+            if (distM >= 15 || i === pts.length - 1) {
+              dedupedPts.push(pts[i]);
+            } else {
+              noiseRemoved++;
+            }
+          }
+
+          // 2) Spike filter for ground modes (> 280 km/h single-point jump)
+          const isFlight = act.mode.toUpperCase().includes('FLY');
+          const cleanPts = [dedupedPts[0]];
+          if (!isFlight && dedupedPts.length > 2) {
+            for (let i = 1; i < dedupedPts.length - 1; i++) {
+              const prev = cleanPts[cleanPts.length - 1];
+              const curr = dedupedPts[i];
+              const next = dedupedPts[i + 1];
+              const dtHrs = Math.max(1 / 3600, Math.abs(curr.t - prev.t) / 3600000);
+              const d1 = haversineKm(prev.lat, prev.lng, curr.lat, curr.lng);
+              const speed = d1 / dtHrs;
+              const dDirect = haversineKm(prev.lat, prev.lng, next.lat, next.lng);
+              if (speed > 280 && d1 > 1.0 && dDirect < d1 * 0.6) {
+                noiseRemoved++;
+                continue;
+              }
+              cleanPts.push(curr);
+            }
+            cleanPts.push(dedupedPts[dedupedPts.length - 1]);
+          } else {
+            for (let i = 1; i < dedupedPts.length; i++) cleanPts.push(dedupedPts[i]);
+          }
+
+          // Calculate Haversine length
+          let havKm = 0;
+          for (let i = 1; i < cleanPts.length; i++) {
+            havKm += haversineKm(cleanPts[i - 1].lat, cleanPts[i - 1].lng, cleanPts[i].lat, cleanPts[i].lng);
+          }
+
+          act.points = cleanPts;
+          act.haversineKm = havKm;
+        }
+
+        // Group consecutive activities into meaningful journeys (maxGapMins)
+        const maxGapMs = state.maxGapMins * 60 * 1000;
+        const grouped = [];
+        for (const act of dedupedActs) {
+          const prevGroup = grouped[grouped.length - 1];
+          if (prevGroup && (act.startTime - prevGroup.endTime) <= maxGapMs) {
+            prevGroup.endTime = Math.max(prevGroup.endTime, act.endTime);
+            prevGroup.endPt = act.endPt;
+            prevGroup.googleDistKm += (act.googleDistKm ?? act.haversineKm);
+            prevGroup.haversineKm += act.haversineKm;
+            prevGroup.minProb = Math.min(prevGroup.minProb, act.probability);
+            prevGroup.legs.push(act);
+            // Append points avoiding duplicate join point
+            for (let i = 0; i < act.points.length; i++) {
+              const last = prevGroup.points[prevGroup.points.length - 1];
+              if (haversineKm(last.lat, last.lng, act.points[i].lat, act.points[i].lng) * 1000 >= 15) {
+                prevGroup.points.push(act.points[i]);
+              }
+            }
+          } else {
+            grouped.push({
+              startTime: act.startTime,
+              endTime: act.endTime,
+              startPt: act.startPt,
+              endPt: act.endPt,
+              googleDistKm: act.googleDistKm ?? act.haversineKm,
+              haversineKm: act.haversineKm,
+              minProb: act.probability,
+              mode: act.mode,
+              points: [...act.points],
+              legs: [act]
+            });
+          }
+        }
+
+        // Filter by minDistKm and build final journey objects
+        const journeys = [];
+        grouped.forEach((g) => {
+          const distKm = state.distSource === 'google' ? g.googleDistKm : g.haversineKm;
+          if (distKm < state.minDistKm) return;
+
+          const diffRatio = g.googleDistKm > 0 ? Math.abs(g.googleDistKm - g.haversineKm) / Math.max(g.googleDistKm, g.haversineKm) : 0;
+          const idx = journeys.length;
+          const startKey = `${g.startPt.lat.toFixed(3)},${g.startPt.lng.toFixed(3)}`;
+          const endKey = `${g.endPt.lat.toFixed(3)},${g.endPt.lng.toFixed(3)}`;
+
+          journeys.push({
+            id: `trip_${idx}_${g.startTime}`,
+            included: true,
+            color: TRIP_PALETTE[idx % TRIP_PALETTE.length],
+            startTime: g.startTime,
+            endTime: g.endTime,
+            dateStr: formatDateShort(g.startTime),
+            startPt: g.startPt,
+            endPt: g.endPt,
+            originLabel: state.geocodeCache.get(startKey) || formatCoords(g.startPt),
+            destLabel: state.geocodeCache.get(endKey) || formatCoords(g.endPt),
+            googleDistKm: g.googleDistKm,
+            haversineKm: g.haversineKm,
+            distKm,
+            discrepancy: diffRatio > 0.25 && distKm > 1,
+            lowConfidence: g.minProb < 0.6,
+            mode: g.mode,
+            points: g.points
+          });
+        });
+
+        let dateRange = '—';
+        if (journeys.length > 0) {
+          dateRange = `${formatDateShort(journeys[0].startTime)} – ${formatDateShort(journeys[journeys.length - 1].endTime)}`;
+        }
+
+        return {
+          journeys,
+          audit: { dateRange, noiseRemoved, dupesSkipped, lowConfCount, missingGeoCount }
+        };
+      }
+
+      // =========================================================================
+      // 4. SYNTHETIC SAMPLE DEMO DATA (Explicitly Labeled)
+      // =========================================================================
+      function buildSampleDemoJson() {
+        return {
+          _syntheticDemo: true,
+          semanticSegments: [
+            {
+              startTime: '2026-02-14T06:30:00.000+05:30',
+              endTime: '2026-02-14T10:15:00.000+05:30',
+              timelinePath: [
+                { point: '12.9716°, 77.5946°', time: '2026-02-14T06:30:00.000+05:30' },
+                { point: '12.8452°, 77.4121°', time: '2026-02-14T07:15:00.000+05:30' },
+                { point: '12.7159°, 77.2747°', time: '2026-02-14T07:55:00.000+05:30' },
+                { point: '12.5218°, 76.8951°', time: '2026-02-14T08:50:00.000+05:30' },
+                { point: '12.4244°, 76.6563°', time: '2026-02-14T09:35:00.000+05:30' },
+                { point: '12.2958°, 76.6394°', time: '2026-02-14T10:15:00.000+05:30' }
+              ]
+            },
+            {
+              startTime: '2026-02-14T06:30:00.000+05:30',
+              endTime: '2026-02-14T10:15:00.000+05:30',
+              activity: {
+                start: { latLng: '12.9716°, 77.5946°' },
+                end: { latLng: '12.2958°, 76.6394°' },
+                distanceMeters: 146200,
+                probability: 0.98,
+                topCandidate: { type: 'MOTORCYCLING', probability: 0.95 }
+              }
+            },
+            {
+              startTime: '2026-05-03T07:00:00.000+05:30',
+              endTime: '2026-05-03T12:20:00.000+05:30',
+              timelinePath: [
+                { point: '12.2958°, 76.6394°', time: '2026-05-03T07:00:00.000+05:30' },
+                { point: '12.3051°, 76.2901°', time: '2026-05-03T08:15:00.000+05:30' },
+                { point: '12.4210°, 75.9571°', time: '2026-05-03T09:30:00.000+05:30' },
+                { point: '12.4244°, 75.7382°', time: '2026-05-03T10:40:00.000+05:30' },
+                { point: '12.9141°, 74.8560°', time: '2026-05-03T12:20:00.000+05:30' }
+              ]
+            },
+            {
+              startTime: '2026-05-03T07:00:00.000+05:30',
+              endTime: '2026-05-03T12:20:00.000+05:30',
+              activity: {
+                start: { latLng: '12.2958°, 76.6394°' },
+                end: { latLng: '12.9141°, 74.8560°' },
+                distanceMeters: 254800,
+                probability: 0.96,
+                topCandidate: { type: 'IN_PASSENGER_VEHICLE', probability: 0.92 }
+              }
+            },
+            {
+              startTime: '2026-08-19T05:45:00.000+05:30',
+              endTime: '2026-08-19T13:30:00.000+05:30',
+              timelinePath: [
+                { point: '12.9141°, 74.8560°', time: '2026-08-19T05:45:00.000+05:30' },
+                { point: '13.3409°, 74.7421°', time: '2026-08-19T07:00:00.000+05:30' },
+                { point: '13.9970°, 74.5425°', time: '2026-08-19T08:45:00.000+05:30' },
+                { point: '14.5479°, 74.3188°', time: '2026-08-19T10:30:00.000+05:30' },
+                { point: '15.2993°, 74.1240°', time: '2026-08-19T12:20:00.000+05:30' },
+                { point: '15.4909°, 73.8278°', time: '2026-08-19T13:30:00.000+05:30' }
+              ]
+            },
+            {
+              startTime: '2026-08-19T05:45:00.000+05:30',
+              endTime: '2026-08-19T13:30:00.000+05:30',
+              activity: {
+                start: { latLng: '12.9141°, 74.8560°' },
+                end: { latLng: '15.4909°, 73.8278°' },
+                distanceMeters: 361400,
+                probability: 0.99,
+                topCandidate: { type: 'MOTORCYCLING', probability: 0.94 }
+              }
+            },
+            {
+              startTime: '2026-11-08T06:00:00.000+05:30',
+              endTime: '2026-11-08T16:10:00.000+05:30',
+              timelinePath: [
+                { point: '15.4909°, 73.8278°', time: '2026-11-08T06:00:00.000+05:30' },
+                { point: '15.3647°, 75.1240°', time: '2026-11-08T09:15:00.000+05:30' },
+                { point: '14.4644°, 75.9218°', time: '2026-11-08T11:40:00.000+05:30' },
+                { point: '13.3379°, 77.1173°', time: '2026-11-08T14:20:00.000+05:30' },
+                { point: '12.9716°, 77.5946°', time: '2026-11-08T16:10:00.000+05:30' }
+              ]
+            },
+            {
+              startTime: '2026-11-08T06:00:00.000+05:30',
+              endTime: '2026-11-08T16:10:00.000+05:30',
+              activity: {
+                start: { latLng: '15.4909°, 73.8278°' },
+                end: { latLng: '12.9716°, 77.5946°' },
+                distanceMeters: 562100,
+                probability: 0.97,
+                topCandidate: { type: 'MOTORCYCLING', probability: 0.96 }
+              }
+            }
+          ]
+        };
+      }
+
+      // =========================================================================
+      // 5. WEB MERCATOR & SLIPPY TILE ENGINE
+      // =========================================================================
+      function lngToWorldX(lng, z) {
+        return ((lng + 180) / 360) * 256 * Math.pow(2, z);
+      }
+
+      function latToWorldY(lat, z) {
+        const clamped = Math.max(-85.0511, Math.min(85.0511, lat));
+        const rad = clamped * Math.PI / 180;
+        return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * 256 * Math.pow(2, z);
+      }
+
+      function computeBoundsCamera(points, paddingRatio = 0.24) {
+        if (!points || points.length === 0) return { lat: 12.9716, lng: 77.5946, z: 10 };
+        let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+        for (const p of points) {
+          if (p.lat < minLat) minLat = p.lat;
+          if (p.lat > maxLat) maxLat = p.lat;
+          if (p.lng < minLng) minLng = p.lng;
+          if (p.lng > maxLng) maxLng = p.lng;
+        }
+        const cLat = (minLat + maxLat) / 2;
+        const cLng = (minLng + maxLng) / 2;
+
+        // Safe drawable box inside 1080x1920 (respecting Reels top 16% & bottom 24%)
+        const availW = CANVAS_W * (1 - paddingRatio * 2);
+        const availH = CANVAS_H * 0.56;
+
+        let bestZ = 15;
+        for (let z = 15; z >= 2; z -= 0.15) {
+          const dx = Math.abs(lngToWorldX(maxLng, z) - lngToWorldX(minLng, z));
+          const dy = Math.abs(latToWorldY(minLat, z) - latToWorldY(maxLat, z));
+          if (dx <= availW && dy <= availH) {
+            bestZ = z;
+            break;
+          }
+        }
+        return { lat: cLat, lng: cLng, z: Math.max(2.5, Math.min(14.8, bestZ)) };
+      }
+
+      function getTile(styleKey, z, x, y) {
+        const n = 1 << z;
+        const wx = ((x % n) + n) % n;
+        if (y < 0 || y >= n) return null;
+        const key = `${styleKey}/${z}/${wx}/${y}`;
+        const cached = tileCache.get(key);
+        if (cached) return cached;
+
+        const subdomains = ['a', 'b', 'c', 'd'];
+        const s = subdomains[(wx + y) % 4];
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const entry = { status: 'loading', img };
+        tileCache.set(key, entry);
+
+        img.onload = () => {
+          entry.status = 'loaded';
+          if (!state.isPlaying && !state.isExporting) renderFrame(state.currentTime);
+        };
+        img.onerror = () => {
+          entry.status = 'error';
+        };
+        img.src = TILE_STYLES[styleKey].url(s, z, wx, y);
+        return entry;
+      }
+
+      function drawMapTiles(cam) {
+        const style = TILE_STYLES[state.mapStyle];
+        ctx.fillStyle = style.bg;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        const tileZ = Math.max(2, Math.min(16, Math.round(cam.z)));
+        const scale = Math.pow(2, cam.z - tileZ);
+        const tileSize = 256 * scale;
+
+        const centerX = lngToWorldX(cam.lng, cam.z);
+        const centerY = latToWorldY(cam.lat, cam.z);
+        const topLeftX = centerX - CANVAS_W / 2;
+        const topLeftY = centerY - CANVAS_H / 2;
+
+        const startCol = Math.floor(topLeftX / tileSize);
+        const endCol = Math.floor((topLeftX + CANVAS_W) / tileSize);
+        const startRow = Math.floor(topLeftY / tileSize);
+        const endRow = Math.floor((topLeftY + CANVAS_H) / tileSize);
+
+        for (let col = startCol; col <= endCol; col++) {
+          for (let row = startRow; row <= endRow; row++) {
+            const dx = col * tileSize - topLeftX;
+            const dy = row * tileSize - topLeftY;
+            const tile = getTile(state.mapStyle, tileZ, col, row);
+
+            if (tile && tile.status === 'loaded') {
+              ctx.drawImage(tile.img, dx, dy, tileSize + 0.5, tileSize + 0.5);
+            } else {
+              // Parent tile fallback (up to 2 levels up) to avoid blank flashes
+              for (let up = 1; up <= 2; up++) {
+                const pz = tileZ - up;
+                if (pz < 2) break;
+                const factor = 1 << up;
+                const px = Math.floor(col / factor);
+                const py = Math.floor(row / factor);
+                const pTile = getTile(state.mapStyle, pz, px, py);
+                if (pTile && pTile.status === 'loaded') {
+                  const subX = ((col % factor) + factor) % factor;
+                  const subY = ((row % factor) + factor) % factor;
+                  const sw = pTile.img.width / factor;
+                  const sh = pTile.img.height / factor;
+                  ctx.drawImage(pTile.img, subX * sw, subY * sh, sw, sh, dx, dy, tileSize + 0.5, tileSize + 0.5);
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. ANIMATION CHOREOGRAPHY & RENDERER (1080×1920)
+      // =========================================================================
+      function getActiveJourneys() {
+        return state.journeys.filter(j => j.included);
+      }
+
+      function buildTimelineSchedule() {
+        const active = getActiveJourneys();
+        const totalDur = state.durationSec;
+        const act1Dur = 3.5;
+        const act3Dur = 5.5;
+        const act2Dur = Math.max(4, totalDur - act1Dur - act3Dur);
+
+        const allPts = active.flatMap(j => j.points);
+        const overviewCam = computeBoundsCamera(allPts, 0.16);
+
+        const slots = [];
+        if (active.length > 0) {
+          const perTrip = act2Dur / active.length;
+          let cursor = act1Dur;
+          let cumDist = 0;
+          active.forEach((j, i) => {
+            const cam = computeBoundsCamera(j.points, 0.22);
+            slots.push({
+              index: i,
+              journey: j,
+              startT: cursor,
+              endT: cursor + perTrip,
+              cam,
+              cumDistBefore: cumDist,
+              cumDistAfter: cumDist + j.distKm
+            });
+            cumDist += j.distKm;
+            cursor += perTrip;
+          });
+        }
+
+        return { totalDur, act1Dur, act2Dur, act3Dur, overviewCam, slots, active };
+      }
+
+      function projectPoint(pt, cam) {
+        const cx = lngToWorldX(cam.lng, cam.z);
+        const cy = latToWorldY(cam.lat, cam.z);
+        return {
+          x: lngToWorldX(pt.lng, cam.z) - cx + CANVAS_W / 2,
+          y: latToWorldY(pt.lat, cam.z) - cy + CANVAS_H / 2
+        };
+      }
+
+      function drawRoutePolyline(points, cam, color, progress = 1, alpha = 1, isActive = false) {
+        if (!points || points.length < 2 || progress <= 0) return null;
+        const projected = points.map(p => projectPoint(p, cam));
+
+        // Compute cumulative screen lengths for smooth fractional drawing
+        const segLens = [0];
+        let totalLen = 0;
+        for (let i = 1; i < projected.length; i++) {
+          const d = Math.hypot(projected[i].x - projected[i - 1].x, projected[i].y - projected[i - 1].y);
+          totalLen += d;
+          segLens.push(totalLen);
+        }
+
+        const targetLen = totalLen * Math.min(1, progress);
+        let headPt = projected[0];
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const tracePath = () => {
+          ctx.beginPath();
+          ctx.moveTo(projected[0].x, projected[0].y);
+          for (let i = 1; i < projected.length; i++) {
+            if (segLens[i] <= targetLen) {
+              ctx.lineTo(projected[i].x, projected[i].y);
+              headPt = projected[i];
+            } else {
+              const prevLen = segLens[i - 1];
+              const segL = Math.max(0.0001, segLens[i] - prevLen);
+              const frac = (targetLen - prevLen) / segL;
+              const hx = projected[i - 1].x + (projected[i].x - projected[i - 1].x) * frac;
+              const hy = projected[i - 1].y + (projected[i].y - projected[i - 1].y) * frac;
+              ctx.lineTo(hx, hy);
+              headPt = { x: hx, y: hy };
+              break;
+            }
+          }
+        };
+
+        const glow = state.glowIntensity;
+        // Outer ambient glow
+        tracePath();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = alpha * 0.22 * glow;
+        ctx.lineWidth = isActive ? 22 : 12;
+        ctx.stroke();
+
+        // Mid neon glow
+        tracePath();
+        ctx.globalAlpha = alpha * 0.45 * glow;
+        ctx.lineWidth = isActive ? 11 : 6;
+        ctx.stroke();
+
+        // Crisp core line
+        tracePath();
+        ctx.globalAlpha = alpha * 0.96;
+        ctx.lineWidth = isActive ? 5 : 3.2;
+        ctx.stroke();
+
+        // Bright white inner filament for active route
+        if (isActive) {
+          tracePath();
+          ctx.strokeStyle = '#ffffff';
+          ctx.globalAlpha = alpha * 0.65;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        return headPt;
+      }
+
+      function drawMarker(pt, cam, color, pulsePhase = 0, label = '') {
+        const p = projectPoint(pt, cam);
+        ctx.save();
+        // Expanding pulse ring
+        if (pulsePhase > 0) {
+          const r = 10 + pulsePhase * 28;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = Math.max(0, 1 - pulsePhase) * 0.7;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        // Outer halo
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.35;
+        ctx.fill();
+
+        // Crisp dot
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 1;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+
+        if (label) {
+          ctx.font = '600 22px Inter, sans-serif';
+          const tw = ctx.measureText(label).width;
+          const bx = p.x - tw / 2 - 14;
+          const by = p.y - 48;
+          roundRect(ctx, bx, by, tw + 28, 34, 10);
+          ctx.fillStyle = 'rgba(10, 14, 24, 0.84)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, p.x, by + 17);
+        }
+        ctx.restore();
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      function drawVignette() {
+        const style = TILE_STYLES[state.mapStyle];
+        const grad = ctx.createRadialGradient(
+          CANVAS_W / 2, CANVAS_H / 2, CANVAS_W * 0.25,
+          CANVAS_W / 2, CANVAS_H / 2, CANVAS_H * 0.72
+        );
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, style.vignette);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+
+      function drawTopHud(cumKm, year) {
+        // Placed safely below Instagram Reels top 14% safe zone (y = 285px)
+        const y = 285;
+        const w = 480;
+        const h = 84;
+        const x = (CANVAS_W - w) / 2;
+        const style = TILE_STYLES[state.mapStyle];
+
+        ctx.save();
+        roundRect(ctx, x, y, w, h, 42);
+        ctx.fillStyle = style.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = style.cardBorder;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Year pill
+        roundRect(ctx, x + 14, y + 14, 114, 56, 28);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 28px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(year), x + 71, y + 43);
+
+        // Live cumulative km counter
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 34px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        const formatted = cumKm.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        ctx.fillText(`${formatted} KM`, x + w - 28, y + 43);
+        ctx.restore();
+      }
+
+      function drawLowerThirdCard(slot, totalTrips, alpha) {
+        // Placed safely above Instagram Reels bottom 18% safe zone (bottom at y = 1540)
+        const w = 920;
+        const h = 210;
+        const x = (CANVAS_W - w) / 2;
+        const y = 1330;
+        const style = TILE_STYLES[state.mapStyle];
+        const j = slot.journey;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        roundRect(ctx, x, y, w, h, 28);
+        ctx.fillStyle = style.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = style.cardBorder;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left color accent bar
+        roundRect(ctx, x + 22, y + 26, 8, h - 52, 4);
+        ctx.fillStyle = j.color;
+        ctx.fill();
+
+        // Top meta row: Date + Trip counter
+        ctx.font = '600 24px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${j.dateStr.toUpperCase()}  •  ${modeEmoji(j.mode)}`, x + 52, y + 28);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = j.color;
+        ctx.fillText(`TRIP ${slot.index + 1} OF ${totalTrips}`, x + w - 34, y + 28);
+
+        // Origin -> Destination
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 34px Inter, sans-serif';
+        const routeTitle = `${truncateText(j.originLabel, 20)}  →  ${truncateText(j.destLabel, 20)}`;
+        ctx.fillText(routeTitle, x + 52, y + 76);
+
+        // Distance badge
+        ctx.font = '600 28px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(`${j.distKm.toFixed(1)} km`, x + 52, y + 140);
+
+        ctx.restore();
+      }
+
+      function truncateText(str, maxLen) {
+        if (!str) return '';
+        return str.length > maxLen ? str.slice(0, maxLen - 1) + '…' : str;
+      }
+
+      function drawOpeningTitle(alpha, dateRange) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 68px Inter, sans-serif';
+        ctx.fillText(state.titleText || '2026 TRAVEL RECAP', CANVAS_W / 2, CANVAS_H * 0.46);
+
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '600 28px "JetBrains Mono", monospace';
+        ctx.fillText(dateRange.toUpperCase(), CANVAS_W / 2, CANVAS_H * 0.515);
+        ctx.restore();
+      }
+
+      function drawFinaleStatsCard(totalKm, tripCount, destCount, alpha) {
+        const w = 920;
+        const h = 250;
+        const x = (CANVAS_W - w) / 2;
+        const y = 1290;
+        const style = TILE_STYLES[state.mapStyle];
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        roundRect(ctx, x, y, w, h, 30);
+        ctx.fillStyle = style.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = style.cardBorder;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 24px "JetBrains Mono", monospace';
+        ctx.fillText(`${state.selectedYear} VERIFIED SUMMARY`, CANVAS_W / 2, y + 48);
+
+        const cols = [
+          { val: `${totalKm.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`, lbl: 'TOTAL KM' },
+          { val: String(tripCount), lbl: 'JOURNEYS' },
+          { val: String(destCount), lbl: 'DESTINATIONS' }
+        ];
+        const colW = w / 3;
+        cols.forEach((c, i) => {
+          const cx = x + colW * i + colW / 2;
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 50px "JetBrains Mono", monospace';
+          ctx.fillText(c.val, cx, y + 135);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 22px Inter, sans-serif';
+          ctx.fillText(c.lbl, cx, y + 190);
+        });
+        ctx.restore();
+      }
+
+      function getCameraAndStateAtTime(t) {
+        const sched = buildTimelineSchedule();
+        const { totalDur, act1Dur, act3Dur, overviewCam, slots, active } = sched;
+
+        if (active.length === 0) {
+          return { cam: overviewCam, act: 0, cumKm: 0, sched };
+        }
+
+        const act3Start = totalDur - act3Dur;
+
+        // ACT 1: Wide Overview + Slow Push-In
+        if (t < act1Dur) {
+          const p = t / act1Dur;
+          const cam = {
+            lat: overviewCam.lat,
+            lng: overviewCam.lng,
+            z: overviewCam.z - 0.35 + easeInOutCubic(p) * 0.35
+          };
+          return { cam, act: 1, p, cumKm: 0, sched };
+        }
+
+        // ACT 2: Chronological Journeys
+        if (t < act3Start) {
+          let activeSlot = slots[slots.length - 1];
+          for (const s of slots) {
+            if (t >= s.startT && t <= s.endT) {
+              activeSlot = s;
+              break;
+            }
+          }
+          const localP = Math.max(0, Math.min(1, (t - activeSlot.startT) / (activeSlot.endT - activeSlot.startT)));
+          const prevCam = activeSlot.index === 0 ? overviewCam : slots[activeSlot.index - 1].cam;
+
+          let cam, drawP = 0, cardAlpha = 1, pulse = 0, phaseKey = '';
+          if (localP < 0.22) {
+            // Camera Fly-to with slight zoom-out arc
+            const fp = easeInOutCubic(localP / 0.22);
+            const arcDip = Math.sin(fp * Math.PI) * 0.65;
+            cam = {
+              lat: prevCam.lat + (activeSlot.cam.lat - prevCam.lat) * fp,
+              lng: prevCam.lng + (activeSlot.cam.lng - prevCam.lng) * fp,
+              z: prevCam.z + (activeSlot.cam.z - prevCam.z) * fp - arcDip
+            };
+            drawP = 0;
+            cardAlpha = fp;
+            phaseKey = `fly_${activeSlot.index}`;
+          } else if (localP < 0.80) {
+            // Progressive Route Drawing
+            cam = activeSlot.cam;
+            drawP = easeInOutCubic((localP - 0.22) / 0.58);
+            cardAlpha = 1;
+            phaseKey = `draw_${activeSlot.index}`;
+          } else {
+            // Destination Arrival Pause
+            cam = activeSlot.cam;
+            drawP = 1;
+            pulse = (localP - 0.80) / 0.20;
+            cardAlpha = localP > 0.94 ? (1 - (localP - 0.94) / 0.06) : 1;
+            phaseKey = `arrive_${activeSlot.index}`;
+          }
+
+          const cumKm = activeSlot.cumDistBefore + activeSlot.journey.distKm * drawP;
+          return { cam, act: 2, activeSlot, drawP, cardAlpha, pulse, cumKm, phaseKey, sched };
+        }
+
+        // ACT 3: Complete Finale Overview
+        const p = Math.min(1, (t - act3Start) / act3Dur);
+        const lastCam = slots[slots.length - 1].cam;
+        const flyP = easeInOutCubic(Math.min(1, p / 0.35));
+        const cam = {
+          lat: lastCam.lat + (overviewCam.lat - lastCam.lat) * flyP,
+          lng: lastCam.lng + (overviewCam.lng - lastCam.lng) * flyP,
+          z: lastCam.z + (overviewCam.z - lastCam.z) * flyP
+        };
+        const totalKm = slots[slots.length - 1].cumDistAfter;
+        return { cam, act: 3, p, cumKm: totalKm, phaseKey: 'finale', sched };
+      }
+
+      function renderFrame(t) {
+        const frame = getCameraAndStateAtTime(t);
+        const { cam, act, cumKm, sched } = frame;
+
+        drawMapTiles(cam);
+
+        if (act === 0) {
+          drawVignette();
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 42px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('2026 TRAVEL RECAP STUDIO', CANVAS_W / 2, CANVAS_H / 2 - 20);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '400 26px Inter, sans-serif';
+          ctx.fillText('Upload Timeline JSON or Load Sample Demo', CANVAS_W / 2, CANVAS_H / 2 + 34);
+          ctx.restore();
+          return;
+        }
+
+        // Trigger procedural SFX on phase changes during playback/export
+        if ((state.isPlaying || state.isExporting) && frame.phaseKey && frame.phaseKey !== state.lastActPhaseKey) {
+          state.lastActPhaseKey = frame.phaseKey;
+          if (state.sfxEnabled) {
+            if (frame.phaseKey.startsWith('fly_') || frame.phaseKey === 'finale') playWhooshSfx();
+            if (frame.phaseKey.startsWith('arrive_')) playChimeSfx();
+          }
+        }
+
+        if (act === 1) {
+          // Faint preview of all routes
+          for (const j of sched.active) {
+            drawRoutePolyline(j.points, cam, j.color, 1, 0.35, false);
+          }
+          drawVignette();
+          const titleAlpha = frame.p < 0.2 ? frame.p / 0.2 : (frame.p > 0.8 ? (1 - frame.p) / 0.2 : 1);
+          drawOpeningTitle(titleAlpha, state.audit.dateRange);
+          drawTopHud(0, state.selectedYear);
+        } else if (act === 2) {
+          const { activeSlot, drawP, cardAlpha, pulse } = frame;
+          // Previously completed routes (subtle)
+          for (let i = 0; i < activeSlot.index; i++) {
+            const prevJ = sched.slots[i].journey;
+            drawRoutePolyline(prevJ.points, cam, prevJ.color, 1, 0.32, false);
+          }
+          // Active journey route
+          const headPt = drawRoutePolyline(activeSlot.journey.points, cam, activeSlot.journey.color, drawP, 1, true);
+          drawMarker(activeSlot.journey.startPt, cam, activeSlot.journey.color, 0);
+
+          if (headPt && drawP > 0 && drawP < 1) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(headPt.x, headPt.y, 11, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = activeSlot.journey.color;
+            ctx.shadowBlur = 24;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          if (drawP >= 1) {
+            drawMarker(activeSlot.journey.endPt, cam, activeSlot.journey.color, pulse, truncateText(activeSlot.journey.destLabel, 22));
+          }
+
+          drawVignette();
+          drawTopHud(cumKm, state.selectedYear);
+          drawLowerThirdCard(activeSlot, sched.slots.length, cardAlpha);
+        } else if (act === 3) {
+          // Finale: every route lit simultaneously
+          for (const j of sched.active) {
+            drawRoutePolyline(j.points, cam, j.color, 1, 0.92, false);
+            drawMarker(j.endPt, cam, j.color, 0);
+          }
+          drawVignette();
+          drawTopHud(cumKm, state.selectedYear);
+
+          const uniqueDests = new Set(sched.active.map(j => j.destLabel)).size;
+          const cardAlpha = easeOutCubic(Math.min(1, frame.p / 0.3));
+          drawFinaleStatsCard(cumKm, sched.active.length, uniqueDests, cardAlpha);
+        }
+      }
+
+      // =========================================================================
+      // 7. WEB AUDIO API PROCEDURAL SFX & MUSIC MIXER
+      // =========================================================================
+      function ensureAudioCtx() {
+        if (!state.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AC();
+          state.sfxDest = state.audioCtx.createMediaStreamDestination();
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume();
+        }
+      }
+
+      function playChimeSfx() {
+        try {
+          ensureAudioCtx();
+          const ac = state.audioCtx;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now); // D5
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.14); // A5
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          gain.connect(state.sfxDest);
+          osc.start(now);
+          osc.stop(now + 0.7);
+        } catch (e) {}
+      }
+
+      function playWhooshSfx() {
+        try {
+          ensureAudioCtx();
+          const ac = state.audioCtx;
+          const dur = 0.45;
+          const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.35;
+
+          const src = ac.createBufferSource();
+          src.buffer = buf;
+
+          const filter = ac.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(220, ac.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(900, ac.currentTime + dur * 0.5);
+          filter.frequency.exponentialRampToValueAtTime(180, ac.currentTime + dur);
+          filter.Q.value = 1.6;
+
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(0.001, ac.currentTime);
+          gain.gain.linearRampToValueAtTime(0.06, ac.currentTime + dur * 0.4);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ac.destination);
+          gain.connect(state.sfxDest);
+          src.start();
+        } catch (e) {}
+      }
+
+      function startMusic(offsetSec = 0) {
+        stopMusic();
+        if (!state.audioBuffer) return;
+        try {
+          ensureAudioCtx();
+          const src = state.audioCtx.createBufferSource();
+          src.buffer = state.audioBuffer;
+          src.loop = true;
+          const gain = state.audioCtx.createGain();
+          gain.gain.value = 0.55;
+          src.connect(gain);
+          gain.connect(state.audioCtx.destination);
+          gain.connect(state.sfxDest);
+          src.start(0, offsetSec % state.audioBuffer.duration);
+          state.musicSource = src;
+        } catch (e) {}
+      }
+
+      function stopMusic() {
+        if (state.musicSource) {
+          try { state.musicSource.stop(); } catch (e) {}
+          state.musicSource = null;
+        }
+      }
+
+      // =========================================================================
+      // 8. PLAYBACK LOOP & UI SYNC
+      // =========================================================================
+      function updateTransportUI() {
+        document.getElementById('timeCurrent').textContent = formatTimeMMSS(state.currentTime);
+        document.getElementById('timeTotal').textContent = formatTimeMMSS(state.durationSec);
+        document.getElementById('timelineScrubber').value = Math.round((state.currentTime / state.durationSec) * 1000);
+        document.getElementById('iconPlay').classList.toggle('hidden', state.isPlaying);
+        document.getElementById('iconPause').classList.toggle('hidden', !state.isPlaying);
+        document.getElementById('playPauseLabel').textContent = state.isPlaying ? 'Pause' : 'Play';
+      }
+
+      function tick(ts) {
+        if (!state.isPlaying) return;
+        if (!state.lastFrameTs) state.lastFrameTs = ts;
+        const dt = (ts - state.lastFrameTs) / 1000;
+        state.lastFrameTs = ts;
+
+        state.currentTime += dt;
+        if (state.currentTime >= state.durationSec) {
+          state.currentTime = state.durationSec;
+          state.isPlaying = false;
+          stopMusic();
+          renderFrame(state.currentTime);
+          updateTransportUI();
+          return;
+        }
+        renderFrame(state.currentTime);
+        updateTransportUI();
+        requestAnimationFrame(tick);
+      }
+
+      function togglePlay() {
+        if (getActiveJourneys().length === 0) {
+          showToast('No journeys selected to play.', 'warn');
+          return;
+        }
+        state.isPlaying = !state.isPlaying;
+        if (state.isPlaying) {
+          if (state.currentTime >= state.durationSec - 0.05) {
+            state.currentTime = 0;
+            state.lastActPhaseKey = '';
+          }
+          state.lastFrameTs = 0;
+          startMusic(state.currentTime);
+          requestAnimationFrame(tick);
+        } else {
+          stopMusic();
+        }
+        updateTransportUI();
+      }
+
+      // =========================================================================
+      // 9. UI RENDERING (AUDIT & EDITABLE JOURNEY LIST)
+      // =========================================================================
+      function refreshDataAndUI() {
+        if (!state.rawJson) {
+          renderFrame(0);
+          return;
+        }
+
+        const res = parseTimelineData(state.rawJson, state.selectedYear);
+        state.journeys = res.journeys;
+        state.audit = res.audit;
+
+        // Year alert check
+        const alertBox = document.getElementById('yearAlertBanner');
+        if (state.journeys.length === 0) {
+          alertBox.classList.remove('hidden');
+          document.getElementById('yearAlertTitle').textContent = `0 journeys found for ${state.selectedYear}`;
+          const otherYears = state.availableYears.filter(y => y !== state.selectedYear);
+          document.getElementById('yearAlertDesc').textContent = otherYears.length > 0
+            ? `Your uploaded file contains data for: ${otherYears.join(', ')}. Switch the Year dropdown above or lower the Min Journey Distance slider.`
+            : `Try lowering the Min Journey Distance slider to 0 km to inspect shorter local movements.`;
+        } else {
+          alertBox.classList.add('hidden');
+        }
+
+        updateAuditCard();
+        renderJourneyList();
+
+        const hasData = state.journeys.length > 0;
+        document.getElementById('btnLookupPlaces').disabled = !hasData;
+        document.getElementById('btnExportVideo').disabled = !hasData;
+        document.getElementById('btnExportCSV').disabled = !hasData;
+        document.getElementById('btnExportJSON').disabled = !hasData;
+
+        state.currentTime = 0;
+        state.isPlaying = false;
+        stopMusic();
+        updateTransportUI();
+        renderFrame(0);
+      }
+
+      function updateAuditCard() {
+        const active = getActiveJourneys();
+        const totalKm = active.reduce((acc, j) => acc + j.distKm, 0);
+        const uniqueDests = new Set(active.map(j => j.destLabel)).size;
+
+        document.getElementById('auditDateRange').textContent = state.audit.dateRange;
+        document.getElementById('auditJourneys').textContent = active.length;
+        document.getElementById('auditDistance').textContent = totalKm.toFixed(1);
+        document.getElementById('auditDestinations').textContent = uniqueDests;
+        document.getElementById('auditNoise').textContent = state.audit.noiseRemoved;
+        document.getElementById('auditDupes').textContent = state.audit.dupesSkipped;
+        document.getElementById('auditLowConf').textContent = state.audit.lowConfCount;
+        document.getElementById('auditMissingGeo').textContent = state.audit.missingGeoCount;
+        document.getElementById('journeyCountBadge').textContent = active.length;
+      }
+
+      function renderJourneyList() {
+        const container = document.getElementById('journeyList');
+        container.innerHTML = '';
+        if (state.journeys.length === 0) {
+          container.innerHTML = `<div class="text-center py-6 text-xs text-slate-500 border border-dashed border-studio-border rounded-xl">No journeys match current filters.</div>`;
+          return;
+        }
+
+        state.journeys.forEach((j, idx) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl bg-studio-card border border-studio-border p-2.5 space-y-2 transition hover:border-slate-600';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" ${j.included ? 'checked' : ''} data-idx="${idx}" class="trip-check accent-sky-500 rounded" />
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${j.color}; box-shadow: 0 0 8px ${j.color}"></span>
+                <span class="text-[11px] font-mono text-slate-300">${j.dateStr}</span>
+                <span class="text-xs">${modeEmoji(j.mode)}</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                ${j.discrepancy ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono" title="Google distance vs Haversine differs by >25%">Δ>25%</span>` : ''}
+                ${j.lowConfidence ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono" title="Low GPS probability (<0.6)">LOW</span>` : ''}
+                <span class="text-xs font-mono font-semibold text-sky-400">${j.distKm.toFixed(1)} km</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+              <input type="text" value="${escapeHtml(j.originLabel)}" data-idx="${idx}" data-field="originLabel" class="trip-label-input bg-studio-bg border border-studio-border/80 rounded-md px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-sky-500 w-full" placeholder="Origin" />
+              <span class="text-slate-500 text-[10px]">→</span>
+              <input type="text" value="${escapeHtml(j.destLabel)}" data-idx="${idx}" data-field="destLabel" class="trip-label-input bg-studio-bg border border-studio-border/80 rounded-md px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-sky-500 w-full" placeholder="Destination" />
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll('.trip-check').forEach(cb => {
+          cb.addEventListener('change', (e) => {
+            const idx = Number(e.target.dataset.idx);
+            state.journeys[idx].included = e.target.checked;
+            updateAuditCard();
+            renderFrame(state.currentTime);
+          });
+        });
+
+        container.querySelectorAll('.trip-label-input').forEach(inp => {
+          inp.addEventListener('input', (e) => {
+            const idx = Number(e.target.dataset.idx);
+            const field = e.target.dataset.field;
+            state.journeys[idx][field] = e.target.value;
+            updateAuditCard();
+            if (!state.isPlaying) renderFrame(state.currentTime);
+          });
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      // =========================================================================
+      // 10. FREE OSM NOMINATIM REVERSE GEOCODER (RATE-LIMITED 1.1s/REQ)
+      // =========================================================================
+      async function lookupPlaceNames() {
+        const active = getActiveJourneys();
+        if (active.length === 0) return;
+
+        // Collect unique coordinate keys to look up
+        const tasks = [];
+        const seen = new Set();
+        for (const j of active) {
+          for (const pt of [j.startPt, j.endPt]) {
+            const key = `${pt.lat.toFixed(3)},${pt.lng.toFixed(3)}`;
+            if (!seen.has(key) && !state.geocodeCache.has(key)) {
+              seen.add(key);
+              tasks.push({ key, lat: pt.lat, lng: pt.lng });
+            }
+          }
+        }
+
+        if (tasks.length === 0) {
+          showToast('All visible coordinates are already cached!');
+          return;
+        }
+
+        state.geocodingAbort = false;
+        const box = document.getElementById('geocodeProgressBox');
+        const bar = document.getElementById('geocodeProgressBar');
+        const txt = document.getElementById('geocodeStatusText');
+        box.classList.remove('hidden');
+
+        for (let i = 0; i < tasks.length; i++) {
+          if (state.geocodingAbort) break;
+          const t = tasks[i];
+          txt.textContent = `Geocoding ${i + 1}/${tasks.length} via OpenStreetMap...`;
+          bar.style.width = `${Math.round(((i + 1) / tasks.length) * 100)}%`;
+
+          try {
+            const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${t.lat}&lon=${t.lng}&zoom=13`;
+            const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            if (resp.ok) {
+              const data = await resp.json();
+              const addr = data.address || {};
+              const name = addr.city || addr.town || addr.village || addr.suburb || addr.county || addr.state_district || data.name;
+              if (name) {
+                state.geocodeCache.set(t.key, name);
+              }
+            }
+          } catch (e) {
+            // Silently keep coordinates on network error
+          }
+
+          // Apply immediately to journeys
+          state.journeys.forEach(j => {
+            const sk = `${j.startPt.lat.toFixed(3)},${j.startPt.lng.toFixed(3)}`;
+            const ek = `${j.endPt.lat.toFixed(3)},${j.endPt.lng.toFixed(3)}`;
+            if (state.geocodeCache.has(sk)) j.originLabel = state.geocodeCache.get(sk);
+            if (state.geocodeCache.has(ek)) j.destLabel = state.geocodeCache.get(ek);
+          });
+          renderJourneyList();
+          updateAuditCard();
+          renderFrame(state.currentTime);
+
+          if (i < tasks.length - 1 && !state.geocodingAbort) {
+            await new Promise(r => setTimeout(r, 1100));
+          }
+        }
+
+        box.classList.add('hidden');
+        showToast(state.geocodingAbort ? 'Place lookup stopped.' : 'Place names updated from OpenStreetMap!');
+      }
+
+      // =========================================================================
+      // 11. PRE-CACHE TILES & 1080×1920 @ 30 FPS VIDEO EXPORT
+      // =========================================================================
+      async function precacheTilesForExport(onProgress) {
+        const needed = new Map();
+        const steps = Math.ceil(state.durationSec * 2); // sample every 0.5s
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * state.durationSec;
+          const { cam } = getCameraAndStateAtTime(t);
+          const tileZ = Math.max(2, Math.min(16, Math.round(cam.z)));
+          const scale = Math.pow(2, cam.z - tileZ);
+          const tileSize = 256 * scale;
+          const cx = lngToWorldX(cam.lng, cam.z);
+          const cy = latToWorldY(cam.lat, cam.z);
+          const tlX = cx - CANVAS_W / 2;
+          const tlY = cy - CANVAS_H / 2;
+          const sCol = Math.floor(tlX / tileSize);
+          const eCol = Math.floor((tlX + CANVAS_W) / tileSize);
+          const sRow = Math.floor(tlY / tileSize);
+          const eRow = Math.floor((tlY + CANVAS_H) / tileSize);
+          for (let col = sCol; col <= eCol; col++) {
+            for (let row = sRow; row <= eRow; row++) {
+              const n = 1 << tileZ;
+              const wx = ((col % n) + n) % n;
+              if (row >= 0 && row < n) {
+                needed.set(`${state.mapStyle}/${tileZ}/${wx}/${row}`, { z: tileZ, x: wx, y: row });
+              }
+            }
+          }
+        }
+
+        const list = Array.from(needed.values());
+        let done = 0;
+        const promises = list.map(item => new Promise(resolve => {
+          const entry = getTile(state.mapStyle, item.z, item.x, item.y);
+          if (!entry || entry.status === 'loaded' || entry.status === 'error') {
+            done++;
+            onProgress(done / Math.max(1, list.length));
+            return resolve();
+          }
+          const timer = setTimeout(() => { done++; onProgress(done / list.length); resolve(); }, 4500);
+          entry.img.addEventListener('load', () => { clearTimeout(timer); done++; onProgress(done / list.length); resolve(); }, { once: true });
+          entry.img.addEventListener('error', () => { clearTimeout(timer); done++; onProgress(done / list.length); resolve(); }, { once: true });
+        }));
+
+        await Promise.all(promises);
+      }
+
+      async function exportVideo() {
+        if (getActiveJourneys().length === 0) {
+          showToast('No journeys selected to export.', 'warn');
+          return;
+        }
+
+        state.isPlaying = false;
+        stopMusic();
+        state.isExporting = true;
+        state.exportAbort = false;
+
+        const modal = document.getElementById('exportModal');
+        const mTitle = document.getElementById('exportModalTitle');
+        const mDesc = document.getElementById('exportModalDesc');
+        const mPct = document.getElementById('exportPercent');
+        const mBar = document.getElementById('exportProgressBar');
+        modal.classList.remove('hidden');
+
+        // Step 1: Pre-cache tiles
+        mTitle.textContent = 'Step 1/2: Pre-caching Map Tiles';
+        mDesc.textContent = 'Downloading high-DPI map tiles along your routes for zero visual glitches.';
+        await precacheTilesForExport(p => {
+          const pct = Math.round(p * 100);
+          mPct.textContent = `${pct}%`;
+          mBar.style.width = `${pct}%`;
+        });
+
+        if (state.exportAbort) {
+          state.isExporting = false;
+          modal.classList.add('hidden');
+          return;
+        }
+
+        // Step 2: Record 1080x1920 @ 30 FPS
+        mTitle.textContent = 'Step 2/2: Rendering 1080×1920 @ 30 FPS';
+        mDesc.textContent = 'Recording your cinematic travel recap in real-time with audio & SFX...';
+        mPct.textContent = '0%';
+        mBar.style.width = '0%';
+
+        try {
+          ensureAudioCtx();
+          const videoStream = canvas.captureStream(FPS);
+          const combinedTracks = [...videoStream.getVideoTracks()];
+          if (state.sfxDest && state.sfxDest.stream.getAudioTracks().length > 0) {
+            combinedTracks.push(...state.sfxDest.stream.getAudioTracks());
+          }
+          const combinedStream = new MediaStream(combinedTracks);
+
+          const mimeCandidates = [
+            'video/mp4;codecs=avc1,mp4a.40.2',
+            'video/mp4',
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+          ];
+          const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+          const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+          const recorder = new MediaRecorder(combinedStream, {
+            mimeType: mimeType || undefined,
+            videoBitsPerSecond: 10_000_000
+          });
+
+          const chunks = [];
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+          const recordingDone = new Promise(resolve => {
+            recorder.onstop = () => resolve();
+          });
+
+          state.currentTime = 0;
+          state.lastActPhaseKey = '';
+          recorder.start(250);
+          startMusic(0);
+
+          const startPerf = performance.now();
+          await new Promise(resolve => {
+            function recTick(now) {
+              if (state.exportAbort) return resolve();
+              const elapsed = (now - startPerf) / 1000;
+              state.currentTime = Math.min(state.durationSec, elapsed);
+              renderFrame(state.currentTime);
+              updateTransportUI();
+
+              const pct = Math.min(100, Math.round((state.currentTime / state.durationSec) * 100));
+              mPct.textContent = `${pct}%`;
+              mBar.style.width = `${pct}%`;
+
+              if (elapsed >= state.durationSec) return resolve();
+              requestAnimationFrame(recTick);
+            }
+            requestAnimationFrame(recTick);
+          });
+
+          stopMusic();
+          if (recorder.state !== 'inactive') recorder.stop();
+          await recordingDone;
+
+          if (!state.exportAbort && chunks.length > 0) {
+            const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Travel-Recap-${state.selectedYear}-1080x1920.${ext}`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            showToast(`Exported 1080×1920 video (.${ext}) successfully!`);
+          }
+        } catch (err) {
+          showToast(`Export error: ${err.message}`, 'error');
+        } finally {
+          state.isExporting = false;
+          modal.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 12. VERIFIED DATA EXPORTS (CSV & JSON)
+      // =========================================================================
+      function exportVerifiedData(format) {
+        const active = getActiveJourneys();
+        if (active.length === 0) return;
+
+        let content, mime, filename;
+        if (format === 'json') {
+          const payload = {
+            year: state.selectedYear,
+            totalVerifiedKm: Number(active.reduce((s, j) => s + j.distKm, 0).toFixed(2)),
+            journeysCount: active.length,
+            audit: state.audit,
+            journeys: active.map(j => ({
+              date: j.dateStr,
+              startTime: new Date(j.startTime).toISOString(),
+              endTime: new Date(j.endTime).toISOString(),
+              origin: j.originLabel,
+              destination: j.destLabel,
+              distanceKm: Number(j.distKm.toFixed(2)),
+              googleDistKm: Number(j.googleDistKm.toFixed(2)),
+              haversineKm: Number(j.haversineKm.toFixed(2)),
+              mode: j.mode,
+              startCoords: j.startPt,
+              endCoords: j.endPt
+            }))
+          };
+          content = JSON.stringify(payload, null, 2);
+          mime = 'application/json';
+          filename = `verified-trips-${state.selectedYear}.json`;
+        } else {
+          const headers = ['Date', 'Origin', 'Destination', 'Distance_km', 'Google_km', 'Haversine_km', 'Mode', 'Start_Lat', 'Start_Lng', 'End_Lat', 'End_Lng'];
+          const rows = active.map(j => [
+            `"${j.dateStr}"`,
+            `"${j.originLabel.replace(/"/g, '""')}"`,
+            `"${j.destLabel.replace(/"/g, '""')}"`,
+            j.distKm.toFixed(2),
+            j.googleDistKm.toFixed(2),
+            j.haversineKm.toFixed(2),
+            j.mode,
+            j.startPt.lat.toFixed(6),
+            j.startPt.lng.toFixed(6),
+            j.endPt.lat.toFixed(6),
+            j.endPt.lng.toFixed(6)
+          ].join(','));
+          content = [headers.join(','), ...rows].join('\n');
+          mime = 'text/csv';
+          filename = `verified-trips-${state.selectedYear}.csv`;
+        }
+
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast(`Downloaded ${filename}`);
+      }
+
+      // =========================================================================
+      // 13. FILE LOADING & EVENT LISTENERS
+      // =========================================================================
+      function loadTimelineJsonObject(json, fileName, isDemo = false) {
+        state.rawJson = json;
+        state.isDemo = isDemo;
+        document.getElementById('demoBanner').classList.toggle('hidden', !isDemo);
+
+        const fnEl = document.getElementById('loadedFileName');
+        fnEl.textContent = `✓ ${fileName}`;
+        fnEl.classList.remove('hidden');
+
+        const years = detectYearsInJson(json);
+        if (!years.includes(2026)) years.unshift(2026);
+        state.availableYears = years;
+
+        const yearSel = document.getElementById('yearSelect');
+        yearSel.innerHTML = '';
+        years.forEach(y => {
+          const opt = document.createElement('option');
+          opt.value = y;
+          opt.textContent = y;
+          yearSel.appendChild(opt);
+        });
+
+        state.selectedYear = 2026;
+        yearSel.value = '2026';
+        state.titleText = `${state.selectedYear} TRAVEL RECAP`;
+        document.getElementById('titleInput').value = state.titleText;
+
+        refreshDataAndUI();
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const json = JSON.parse(e.target.result);
+            if (!json.semanticSegments && !json.timelineObjects) {
+              showToast('Unrecognized JSON format. Expected semanticSegments or timelineObjects.', 'error');
+              return;
+            }
+            loadTimelineJsonObject(json, file.name, false);
+            showToast(`Parsed ${file.name} locally!`);
+          } catch (err) {
+            showToast(`Invalid JSON file: ${err.message}`, 'error');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Drag & drop + file picker
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      dropZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-sky-400'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-sky-400'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-sky-400');
+        handleFile(e.dataTransfer.files[0]);
+      });
+
+      // Demo button
+      document.getElementById('btnLoadDemo').addEventListener('click', () => {
+        loadTimelineJsonObject(buildSampleDemoJson(), 'Sample-2026-Demo.json', true);
+        showToast('Loaded synthetic 2026 sample demo.');
+      });
+
+      // Filters
+      document.getElementById('yearSelect').addEventListener('change', (e) => {
+        state.selectedYear = Number(e.target.value);
+        state.titleText = `${state.selectedYear} TRAVEL RECAP`;
+        document.getElementById('titleInput').value = state.titleText;
+        refreshDataAndUI();
+      });
+
+      document.getElementById('minDistSlider').addEventListener('input', (e) => {
+        state.minDistKm = Number(e.target.value);
+        document.getElementById('minDistVal').textContent = `${state.minDistKm} km`;
+        refreshDataAndUI();
+      });
+
+      document.getElementById('maxGapSlider').addEventListener('input', (e) => {
+        state.maxGapMins = Number(e.target.value);
+        document.getElementById('maxGapVal').textContent = `${state.maxGapMins} min`;
+        refreshDataAndUI();
+      });
+
+      document.getElementById('distSourceSelect').addEventListener('change', (e) => {
+        state.distSource = e.target.value;
+        refreshDataAndUI();
+      });
+
+      // Map styles
+      document.querySelectorAll('.map-style-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mapStyle = btn.dataset.style;
+          document.querySelectorAll('.map-style-btn').forEach(b => {
+            const active = b.dataset.style === state.mapStyle;
+            b.className = 'map-style-btn text-left px-3 py-2 rounded-lg border transition cursor-pointer ' +
+              (active ? 'border-sky-500 bg-sky-500/10' : 'border-studio-border bg-studio-bg hover:border-slate-600');
+          });
+          renderFrame(state.currentTime);
+        });
+      });
+
+      // Title, Duration, Glow
+      document.getElementById('titleInput').addEventListener('input', (e) => {
+        state.titleText = e.target.value;
+        if (!state.isPlaying) renderFrame(state.currentTime);
+      });
+
+      document.getElementById('durationSlider').addEventListener('input', (e) => {
+        state.durationSec = Number(e.target.value);
+        document.getElementById('durationVal').textContent = `${state.durationSec}s`;
+        state.currentTime = Math.min(state.currentTime, state.durationSec);
+        updateTransportUI();
+        renderFrame(state.currentTime);
+      });
+
+      document.getElementById('glowSlider').addEventListener('input', (e) => {
+        state.glowIntensity = Number(e.target.value) / 100;
+        document.getElementById('glowVal').textContent = `${e.target.value}%`;
+        if (!state.isPlaying) renderFrame(state.currentTime);
+      });
+
+      // Safe zones toggle
+      document.getElementById('toggleSafeZones').addEventListener('change', (e) => {
+        document.getElementById('safeZoneOverlay').classList.toggle('hidden', !e.target.checked);
+      });
+
+      // Playback controls
+      document.getElementById('btnPlayPause').addEventListener('click', togglePlay);
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        state.currentTime = 0;
+        state.lastActPhaseKey = '';
+        if (state.isPlaying) startMusic(0);
+        updateTransportUI();
+        renderFrame(0);
+      });
+
+      document.getElementById('timelineScrubber').addEventListener('input', (e) => {
+        const frac = Number(e.target.value) / 1000;
+        state.currentTime = frac * state.durationSec;
+        state.lastActPhaseKey = '';
+        if (state.isPlaying) startMusic(state.currentTime);
+        updateTransportUI();
+        renderFrame(state.currentTime);
+      });
+
+      // Audio upload & SFX toggle
+      document.getElementById('audioInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        document.getElementById('audioFileName').textContent = file.name;
+        try {
+          ensureAudioCtx();
+          const arrBuf = await file.arrayBuffer();
+          state.audioBuffer = await state.audioCtx.decodeAudioData(arrBuf);
+          showToast(`Loaded audio track: ${file.name}`);
+        } catch (err) {
+          showToast('Could not decode audio file.', 'error');
+        }
+      });
+
+      document.getElementById('toggleSfx').addEventListener('change', (e) => {
+        state.sfxEnabled = e.target.checked;
+      });
+
+      // Geocoding & Exports
+      document.getElementById('btnLookupPlaces').addEventListener('click', lookupPlaceNames);
+      document.getElementById('btnAbortGeocode').addEventListener('click', () => { state.geocodingAbort = true; });
+      document.getElementById('btnExportVideo').addEventListener('click', exportVideo);
+      document.getElementById('btnCancelExport').addEventListener('click', () => { state.exportAbort = true; });
+      document.getElementById('btnExportCSV').addEventListener('click', () => exportVerifiedData('csv'));
+      document.getElementById('btnExportJSON').addEventListener('click', () => exportVerifiedData('json'));
+
+      // Initial render on load
+      window.onload = () => {
+        updateTransportUI();
+        renderFrame(0);
+      };
+    })();
+  </script>
+</body>
+</html>
